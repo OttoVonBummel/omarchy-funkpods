@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+readonly revision=70cbdeee5d2fd81bf9334ad725fe1f970d7b7dc0
+[[ $revision =~ ^[0-9a-f]{40}$ ]] || exit 1
 echo 'FunkPods • Optional advanced support'
 echo 'This will fetch thisisgm/omarchy-pods from GitHub for review.'
 echo 'The upstream setup installs packages, builds LibrePods and enables a user service.'
@@ -9,12 +11,23 @@ read -rp 'Download for review? [y/N] ' choice
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 trap 'echo "Setup failed. Check network and build dependencies."; read -rp "Enter to close " _' ERR
-git clone --depth=1 https://github.com/thisisgm/omarchy-pods.git "$tmp/source"
+git init -q "$tmp/source"
 cd "$tmp/source"
-git log -1 --oneline
+git -c fetch.fsckObjects=true fetch --no-tags --depth=1 https://github.com/thisisgm/omarchy-pods.git "$revision"
+git checkout --detach "$revision"
+verify_source() {
+    test "$(git rev-parse HEAD)" = "$revision"
+    test "$(git hash-object --no-filters setup)" = 5f57b7f6e9945fd5c6682b0016aa9fee93939c67
+    test "$(git hash-object --no-filters daemon/CMakeLists.txt)" = f1aa9bac04f044459bca2211e0532df0b1e4657f
+    git diff --quiet "$revision" --
+    test -z "$(git clean -ndx)"
+}
+verify_source
+echo "Verified Omapods revision $revision"
 cat setup
 read -rp 'Run this upstream installer and enable LibrePods? [y/N] ' choice
 [[ $choice == [yY] ]] || exit 0
+verify_source
 bash setup
 echo 'Return to FunkPods → Setup → Check again.'
 read -rp 'Enter to close ' _

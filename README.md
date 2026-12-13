@@ -35,3 +35,7 @@ After running the optional installer, run `funkpods` in your Omarchy terminal to
 ## Privacy and dependencies
 
 The plugin uses Omarchy Bluetooth, BlueZ, Python 3, Quickshell and pactl. Notifications use notify-send. Local preferences and last readings are stored in the FunkPods directory under XDG_STATE_HOME (default ~/.local/state/funkpods). The optional backend downloads code from GitHub only after confirmation. It is independently licensed and is not bundled. The preview uses simulated data. AirPods is an Apple trademark.
+
+## Installation safeguards
+
+Optional setup fetches [Omapods commit 70cbdeee](https://github.com/thisisgm/omarchy-pods/commit/70cbdeee5d2fd81bf9334ad725fe1f970d7b7dc0) in detached mode. It checks the revision, installer and CMake file hashes, and working tree before executing the installer. Changing versions requires updating these pins. Uninstall backs up shell.json, verifies a staged copy in the same directory and replaces the original atomically before removing launchers.

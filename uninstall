@@ -2,18 +2,32 @@
 set -eu
 python - <<'PY'
 from pathlib import Path
-import json,shutil,tempfile
+import json,shutil,tempfile,os,stat
+base=Path.home()/'.config/omarchy'
+(Path.home()/".local/state").mkdir(parents=True,exist_ok=True)
+backup=Path(tempfile.mkdtemp(prefix='funkpods-backup-',dir=Path.home()/'.local/state'))
+f=(base/'shell.json').resolve(strict=True)
+shutil.copy2(f,backup)
+original=f.read_bytes()
+d=json.loads(original)
+for row in d['bar']['layout'].values():
+ row[:]=[w for w in row if w.get('id')!='otto.funkpods']
+with tempfile.NamedTemporaryFile(dir=f.parent,delete=False) as out:
+    staged=Path(out.name)
+    try:
+        os.fchmod(out.fileno(),stat.S_IMODE(f.stat().st_mode))
+        out.write((json.dumps(d,ensure_ascii=False,indent=2,allow_nan=False)+chr(10)).encode())
+        out.flush()
+        os.fsync(out.fileno())
+        out.close()
+        if json.loads(staged.read_bytes()) != d or f.read_bytes()!=original:
+            raise RuntimeError("Configuration changed or failed verification. Retry uninstall.")
+        os.replace(staged,f)
+    finally:
+        staged.unlink(missing_ok=True)
 launcher=Path.home()/".local/bin/funkpods"
 if launcher.exists() and launcher.read_bytes()==(Path.home()/".config/omarchy/plugins/otto.funkpods/funkpods").read_bytes():launcher.unlink()
 (Path.home()/".local/share/applications/otto.funkpods.desktop").unlink(missing_ok=True)
-base=Path.home()/'.config/omarchy'
-backup=Path(tempfile.mkdtemp(prefix='funkpods-backup-',dir=Path.home()/'.local/state'))
-f=base/'shell.json'
-shutil.copy2(f,backup)
-d=json.loads(f.read_text())
-for row in d['bar']['layout'].values():
- row[:]=[w for w in row if w.get('id')!='otto.funkpods']
-f.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
 folder=base/'plugins/otto.funkpods'
 if folder.exists():shutil.move(folder,backup)
 print('Backed up to',backup,'· Kept settings, pairings and shared LibrePods service.')
