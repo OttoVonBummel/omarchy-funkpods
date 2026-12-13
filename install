@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+for tool in omarchy omarchy-plugin-validate python pactl omarchy-bluetooth; do command -v "$tool" >/dev/null || { echo "Missing $tool";exit 1; };done
+dest=$HOME/.config/omarchy/plugins/otto.funkpods
+omarchy-plugin-validate "$PWD"
+if [[ "$PWD" != "$dest" ]]; then
+ mkdir -p "$dest"
+ cp manifest.json Live.qml funkpods preview Preview.qml FunkRadio.qml FunkPanel.qml PixelPods.qml BerlinSky.qml funkpods.py install uninstall setup README.md LICENSE "$dest/"
+fi
+chmod +x "$dest"/{install,setup,uninstall}
+install -Dm755 "$dest/funkpods" "$HOME/.local/bin/funkpods"
+omarchy-shell shell rescanPlugins >/dev/null 2>&1 || :
+if ! jq -e 'any(.bar.layout[][]; .id=="otto.funkpods")' ~/.config/omarchy/shell.json >/dev/null; then
+ if omarchy-shell shell ping >/dev/null 2>&1; then
+   omarchy bar put otto.funkpods --after omarchy.bluetooth
+ else
+   python - <<'OFFLINE'
+import json,tempfile,shutil
+from pathlib import Path
+f=Path.home()/'.config/omarchy/shell.json'
+d=json.loads(f.read_text())
+rows=d['bar']['layout']
+if not any(w.get('id')=='otto.funkpods' for row in rows.values() for w in row):
+    folder=Path.home()/'.local/state/funkpods'
+    folder.mkdir(parents=True,exist_ok=True)
+    backup=Path(tempfile.mkdtemp(dir=folder))
+    shutil.copy2(f,backup)
+    row=next((r for r in rows.values() if any(w.get('id')=='omarchy.bluetooth' for w in r)),rows['right'])
+    i=next((i+1 for i,w in enumerate(row) if w.get('id')=='omarchy.bluetooth'),len(row))
+    row.insert(i,{'id':'otto.funkpods'})
+    with tempfile.NamedTemporaryFile('w',dir=f.parent,delete=False) as t:
+        json.dump(d,t,ensure_ascii=False,indent=2);t.write('\n')
+    Path(t.name).replace(f)
+    print("Bar saved for next shell load. Backup:",backup)
+OFFLINE
+ fi
+fi
+echo 'FunkPods installed. Click the radio to connect.'
+mkdir -p "$HOME/.local/share/applications"
+cat > "$HOME/.local/share/applications/otto.funkpods.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=FunkPods
+Comment=Connect AirPods and control listening modes
+Exec="$HOME/.local/bin/funkpods"
+Icon=radio
+Terminal=false
+Categories=AudioVideo;Audio;
+EOF
+omarchy-shell shell reloadPlugins >/dev/null 2>&1 || :

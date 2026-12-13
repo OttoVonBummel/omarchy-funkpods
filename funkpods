@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eu
+dir="$HOME/.config/omarchy/plugins/otto.funkpods"
+exec qs -p "$dir/Live.qml"

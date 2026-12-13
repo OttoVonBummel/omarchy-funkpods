@@ -1,0 +1,21 @@
+#!/bin/bash
+set -eu
+python - <<'PY'
+from pathlib import Path
+import json,shutil,tempfile
+launcher=Path.home()/".local/bin/funkpods"
+if launcher.exists() and launcher.read_bytes()==(Path.home()/".config/omarchy/plugins/otto.funkpods/funkpods").read_bytes():launcher.unlink()
+(Path.home()/".local/share/applications/otto.funkpods.desktop").unlink(missing_ok=True)
+base=Path.home()/'.config/omarchy'
+backup=Path(tempfile.mkdtemp(prefix='funkpods-backup-',dir=Path.home()/'.local/state'))
+f=base/'shell.json'
+shutil.copy2(f,backup)
+d=json.loads(f.read_text())
+for row in d['bar']['layout'].values():
+ row[:]=[w for w in row if w.get('id')!='otto.funkpods']
+f.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+folder=base/'plugins/otto.funkpods'
+if folder.exists():shutil.move(folder,backup)
+print('Backed up to',backup,'· Kept settings, pairings and shared LibrePods service.')
+PY
+omarchy-shell shell rescanPlugins >/dev/null 2>&1 || :

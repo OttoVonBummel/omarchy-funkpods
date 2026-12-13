@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"otto.funkpods","name":"FunkPods","version":"0.5.4","author":"Otto","description":"AirPods audio, batteries and handoff for Omarchy","kinds":["bar-widget"],"entryPoints":{"barWidget":"FunkRadio.qml"},"barWidget":{"displayName":"FunkPods","description":"AirPods controls","category":"Tools","allowMultiple":false,"defaultSection":"right"}}

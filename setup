@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+echo 'FunkPods • Optional advanced support'
+echo 'This will fetch thisisgm/omarchy-pods from GitHub for review.'
+echo 'The upstream setup installs packages, builds LibrePods and enables a user service.'
+echo 'It can replace an existing LibrePods installation. Basic audio needs none of this.'
+read -rp 'Download for review? [y/N] ' choice
+[[ $choice == [yY] ]] || exit 0
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+trap 'echo "Setup failed. Check network and build dependencies."; read -rp "Enter to close " _' ERR
+git clone --depth=1 https://github.com/thisisgm/omarchy-pods.git "$tmp/source"
+cd "$tmp/source"
+git log -1 --oneline
+cat setup
+read -rp 'Run this upstream installer and enable LibrePods? [y/N] ' choice
+[[ $choice == [yY] ]] || exit 0
+bash setup
+echo 'Return to FunkPods → Setup → Check again.'
+read -rp 'Enter to close ' _
